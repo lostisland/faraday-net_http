@@ -61,6 +61,8 @@ module Faraday
 
       def net_http_connection(env)
         proxy = env[:request][:proxy]
+        # Faraday turns `proxy: ''` into options without any value: connect without a proxy.
+        proxy = nil if proxy && proxy[:uri].nil? && proxy.to_hash.compact.empty?
         port = env[:url].port || (env[:url].scheme == 'https' ? 443 : 80)
         if socks_proxy?(proxy)
           socks_proxy_class(proxy).new(env[:url].hostname, port, nil)
