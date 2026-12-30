@@ -405,4 +405,29 @@ RSpec.describe Faraday::Adapter::NetHttp do
 
     it { expect(http.instance_variable_get(:@proxy_use_ssl)).to be true }
   end
+
+  context 'empty proxy options' do
+    let(:connection) { Faraday.new('http://example.com', proxy: '') { |conn| conn.adapter :net_http } }
+
+    before { stub_request(:get, 'http://example.com/') }
+
+    it 'sends the request without a proxy' do
+      expect(connection.get.status).to eq 200
+    end
+
+    it 'does not use the proxy from the environment' do
+      with_env 'http_proxy' => 'http://env-proxy.example.com' do
+        http = described_class.new.send(:connection, url: URI('http://example.com'),
+                                                     request: { proxy: Faraday::ProxyOptions.new })
+
+        expect(http.proxy?).to be false
+      end
+    end
+
+    it 'does not ignore a proxy given with a wrong key' do
+      expect do
+        connection.get { |req| req.options.proxy = { url: 'http://proxy.example.com' } }
+      end.to raise_error(NoMethodError)
+    end
+  end
 end
